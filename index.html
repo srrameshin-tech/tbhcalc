@@ -60,7 +60,7 @@
     <div class="content">
         <div class="section-title">1. Purchase Cost (1 Kg Making)</div>
         <div class="row"><label>Rice (1 Kg Basmati / Seeraga Samba)</label><div class="input-wrap"><span>₹</span><input type="number" id="rice" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
-        <div class="row"><label id="meat-label">Chicken (1.25 - 1.5 Kg)</label><div class="input-wrap"><span>₹</span><input type="number" id="meat" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label id="meat-label">Chicken (1 Kg)</label><div class="input-wrap"><span>₹</span><input type="number" id="meat" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
         <div class="row"><label>Oil & Ghee</label><div class="input-wrap"><span>₹</span><input type="number" id="oil" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
         <div class="row"><label>Masala, Onion, Tomato, Curd, Mint</label><div class="input-wrap"><span>₹</span><input type="number" id="masala" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
         <div class="row"><label>Sides (Raita, Brinjal, Sweet)</label><div class="input-wrap"><span>₹</span><input type="number" id="sides" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
@@ -71,7 +71,7 @@
         <div class="row"><label>Egg (1 muttai vilai, plate-ku 1)</label><div class="input-wrap"><span>₹</span><input type="number" id="egg" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
 
         <div class="section-title">2. Sales Details (1 Kg Output)</div>
-        <div class="row"><label>Vendha biriyani total weight (Kg) - 1 Kg arisi + 1 Kg kari</label><div class="input-wrap no-prefix"><input type="number" id="weight" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Vendha biriyani total weight (grams) - 1 Kg arisi + 1 Kg kari, udhaaranam 5300</label><div class="input-wrap no-prefix"><input type="number" id="weight" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
         <div class="row"><label>1 plate evalavu (grams)</label><div class="input-wrap no-prefix"><input type="number" id="grams" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
         <div class="row"><label id="outWeight"></label></div>
         <div class="row"><label>Total Plates from 1 Kg</label><div class="input-wrap no-prefix"><input type="number" id="plates" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
@@ -127,7 +127,7 @@
 
     function loadTabToUI() {
         fields.forEach(id => el(id).value = store[currentTab][id]);
-        el('meat-label').innerText = currentTab === 'chicken' ? 'Chicken (1.25 - 1.5 Kg)' : 'Mutton (1.25 Kg)';
+        el('meat-label').innerText = currentTab === 'chicken' ? 'Chicken (1 Kg)' : 'Mutton (1 Kg)';
         calc();
     }
 
@@ -151,33 +151,34 @@
         const auto = d.weight > 0 && d.grams > 0;
         let info = 'Weight pottaa plate count thaana varum';
         if (auto) {
-            const totalG = Math.round(d.weight * 1000);
+            const totalG = Math.round(d.weight < 50 ? d.weight * 1000 : d.weight);
             d.plates = Math.floor(totalG / d.grams);
             el('plates').value = d.plates;
             info = d.plates + ' plate varum, meedhi ' + (totalG - d.plates * d.grams) + ' g';
+            if (totalG < 2000 || totalG > 8000 || d.grams < 200 || d.grams > 1500) info += '. Weight, plate grams sariya-nu paarunga';
         }
         el('plates').readOnly = auto;
         el('outWeight').innerText = info;
         const totalCost = d.rice + d.meat + d.oil + d.masala + d.sides + d.gas + d.pack + d.other + d.egg * d.plates;
-        const plates = d.plates > 0 ? d.plates : 1;
+        const plates = d.plates;
         const grossSales = d.plates * d.price;
-        const commAmt = grossSales * (d.comm / 100);
+        const commAmt = grossSales * (Math.min(d.comm, 100) / 100);
         const netSales = grossSales - commAmt;
         const netProfit = netSales - totalCost;
         const margin = netSales > 0 ? (netProfit / netSales) * 100 : 0;
         const batchProfit = netProfit * (d.batchKg || 0);
 
         el('outCost').innerText = money(totalCost);
-        el('outPlateCost').innerText = money(totalCost / plates);
+        el('outPlateCost').innerText = plates > 0 ? '₹' + (totalCost / plates).toFixed(2) : '-';
         el('outSales').innerText = money(grossSales);
         el('outComm').innerText = '-₹' + commAmt.toFixed(0);
         el('outProfit').innerText = money(netProfit);
         el('outProfit').className = netProfit >= 0 ? 'profit' : 'loss';
-        el('outMargin').innerText = margin.toFixed(1) + '%';
+        el('outMargin').innerText = netSales > 0 ? margin.toFixed(1) + '%' : '-';
         el('outBatch').innerText = money(batchProfit);
         el('outBatch').className = batchProfit >= 0 ? 'weekend-val' : 'weekend-val loss';
 
-        const sold = d.plates * (1 - d.comm / 100);
+        const sold = d.plates * (1 - Math.min(d.comm, 100) / 100);
         el('outMin').innerText = sold > 0 ? money(Math.ceil(totalCost / sold)) : '-';
         el('outInvest').innerText = money(totalCost * d.batchKg);
         const ok = netSales > 0 && netProfit >= 0;
