@@ -108,10 +108,12 @@
             <button class="action btn-save" onclick="addItem()">Add</button>
         </details>
         <div class="section-title">Matra selavu</div>
-        <div class="row"><label>Sides (Raita, Brinjal, Sweet)</label><div class="input-wrap"><span>₹</span><input type="number" id="sides" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
-        <div class="row"><label>Gas / Firewood / Electricity</label><div class="input-wrap"><span>₹</span><input type="number" id="gas" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
-        <div class="row"><label>Packaging (Boxes, Covers, Bags)</label><div class="input-wrap"><span>₹</span><input type="number" id="pack" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
-        <div class="row"><label>Ads / Labour / Other Expenses</label><div class="input-wrap"><span>₹</span><input type="number" id="other" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div id="extras"></div>
+        <details class="add"><summary>+ Puthu selavu add pannunga</summary>
+            <input id="xName" placeholder="Selavu peyar"><input id="xAmt" type="number" min="0" inputmode="decimal" placeholder="₹ (1 Kg making-ku)">
+            <select id="xTab"><option value="both">Chicken + Mutton</option><option value="chicken">Chicken mattum</option><option value="mutton">Mutton mattum</option></select>
+            <button class="action btn-save" onclick="addExtra()">Add</button>
+        </details>
 
         <div class="row"><label>Egg (1 muttai vilai, plate-ku 1)</label><div class="input-wrap"><span>₹</span><input type="number" id="egg" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
 
@@ -184,7 +186,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script>
-    const fields = ['sides', 'gas', 'pack', 'other', 'egg', 'weight', 'grams', 'plates', 'price', 'kgPrice', 'comm', 'batchKg'];
+    const fields = ['egg', 'weight', 'grams', 'plates', 'price', 'kgPrice', 'comm', 'batchKg'];
     const defaults = {
         chicken: { sides: 60, gas: 50, pack: 60, other: 40, egg: 7, weight: 0, grams: 600, plates: 7, price: 230, kgPrice: 1550, comm: 0, batchKg: 10 },
         mutton:  { sides: 70, gas: 60, pack: 60, other: 50, egg: 7, weight: 0, grams: 600, plates: 7, price: 350, kgPrice: 2400, comm: 0, batchKg: 10 }
@@ -225,7 +227,7 @@
         const tamil = { Chicken: 'சிக்கன்', Mutton: 'மட்டன்' };
         M.forEach(i => i.name = tamil[i.name] || i.name);
         el('items').innerHTML = '';
-        M.filter(shown).forEach(i => {
+        M.filter(i => shown(i) && !i.extra).forEach(i => {
             const row = document.createElement('div');
             row.className = 'it';
             row.innerHTML = '<div class="it-top"><b></b><span><span class="c"></span> <button class="del">🗑 Delete</button></span></div>' +
@@ -245,6 +247,43 @@
         });
     }
 
+    function moveExtras() {
+        if (store.chicken.moved) return;
+        M = M.filter(i => !i.extra);
+        ['chicken', 'mutton'].forEach(tab => {
+            [['sides', 'Sides (Raita, Brinjal, Sweet)'], ['gas', 'Gas / Viragu'], ['pack', 'Packing'], ['other', 'Ads / Labour / Matravai']].forEach(([k, name]) =>
+                M.push({ name, qty: 1, unit: 'nos', rate: num(store[tab][k]), tab, extra: true }));
+            store[tab].moved = 1;
+        });
+        write('tbh_master', JSON.stringify(M));
+        write('tbh_profit_calc', JSON.stringify(store));
+    }
+
+    function renderExtras() {
+        el('extras').innerHTML = '';
+        M.filter(i => shown(i) && i.extra).forEach(i => {
+            const row = document.createElement('div');
+            row.className = 'it';
+            row.innerHTML = '<div class="it-top"><b></b><button class="del">🗑 Delete</button></div><input type="number" min="0" inputmode="decimal">';
+            row.querySelector('b').innerText = i.name;
+            const input = row.querySelector('input');
+            input.value = i.rate;
+            input.oninput = () => { i.rate = num(input.value); saveMaster(); calc(); };
+            row.querySelector('button').onclick = () => {
+                if (confirm(i.name + ' - delete pannalama?')) { M.splice(M.indexOf(i), 1); saveMaster(); loadTabToUI(); }
+            };
+            el('extras').appendChild(row);
+        });
+    }
+
+    function addExtra() {
+        const name = el('xName').value.trim();
+        if (!name) { alert('Selavu peyar podunga'); return; }
+        M.push({ name, qty: 1, unit: 'nos', rate: num(el('xAmt').value), tab: el('xTab').value, extra: true });
+        el('xName').value = el('xAmt').value = '';
+        saveMaster(); loadTabToUI();
+    }
+
     function addItem() {
         const name = el('nName').value.trim();
         if (!name) { alert('Porul peyar podunga'); return; }
@@ -255,7 +294,9 @@
 
     function loadTabToUI() {
         fields.forEach(id => el(id).value = store[currentTab][id]);
+        moveExtras();
         renderItems();
+        renderExtras();
         calc();
     }
 
@@ -295,7 +336,7 @@
             if (totalG < 2000 || totalG > 8000 || d.grams < 200 || d.grams > 1500) info += '. Weight, plate grams sariya-nu paarunga';
         }
         el('outWeight').innerText = info;
-        const totalCost = M.filter(shown).reduce((a, i) => a + itemCost(i), 0) + d.sides + d.gas + d.pack + d.other + d.egg * d.plates;
+        const totalCost = M.filter(shown).reduce((a, i) => a + itemCost(i), 0) + d.egg * d.plates;
         const plates = d.plates;
         const grossSales = d.plates * d.price;
         const commAmt = grossSales * (Math.min(d.comm, 100) / 100);
@@ -304,7 +345,7 @@
         const margin = netSales > 0 ? (netProfit / netSales) * 100 : 0;
         const batchProfit = netProfit * (d.batchKg || 0);
 
-        const missing = M.filter(i => shown(i) && i.qty > 0 && !i.rate).length;
+        const missing = M.filter(i => shown(i) && !i.extra && i.qty > 0 && !i.rate).length;
         el('warn').innerText = missing ? missing + ' porul-ku rate podala. Adhu varaikkum profit adhigama kaatum.' : '';
         el('outCost').innerText = money(totalCost);
         el('outPlateCost').innerText = plates > 0 ? '₹' + (totalCost / plates).toFixed(2) : '-';
@@ -365,9 +406,9 @@
     function renderList(d, total) {
         const kg = num(el('listKg').value);
         const per = { g: 'Kg', ml: 'litre', nos: 'nos' };
-        const rows = M.filter(i => shown(i) && i.qty > 0).map(i => [i.name, i.rate ? '₹' + i.rate + ' / ' + per[i.unit] : 'rate illa', i.qty, i.unit, itemCost(i)]);
+        const rows = M.filter(i => shown(i) && !i.extra && i.qty > 0).map(i => [i.name, i.rate ? '₹' + i.rate + ' / ' + per[i.unit] : 'rate illa', i.qty, i.unit, itemCost(i)]);
         rows.push(['Muttai', '₹' + d.egg + ' / nos', d.plates, 'nos', d.egg * d.plates]);
-        [['sides', 'Sides'], ['gas', 'Gas / Viragu'], ['pack', 'Packing'], ['other', 'Matra selavu']].forEach(([k, n]) => rows.push([n, '', 0, '', d[k]]));
+        M.filter(i => shown(i) && i.extra).forEach(i => rows.push([i.name, '', 0, '', i.rate]));
         el('listTitle').innerText = kg + ' Kg seiya porul rate list';
         el('list').innerHTML = '';
         const add = (cells, bold) => {
