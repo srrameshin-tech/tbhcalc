@@ -139,7 +139,10 @@
         <button class="action wa" onclick="shareData()">Indha list-ah WhatsApp-la anuppu</button>
         </div>
 
-        <div id="p3" class="page" hidden><div class="section-title">Pazhaya kanakku (History)</div><div id="hist"></div></div>
+        <div id="p3" class="page" hidden><div class="section-title">Pazhaya kanakku (History)</div><button class="wa" onclick="backup()">⬇️ Backup edu</button>
+            <button class="action btn-reset" style="width:100%;margin:8px 0 14px" onclick="el('restoreFile').click()">⬆️ Backup-la irundhu Restore</button>
+            <input type="file" id="restoreFile" accept=".json,application/json" hidden onchange="restore(this)">
+            <div id="hist"></div></div>
 
         <div class="btn-group">
             <button class="action btn-save" onclick="saveData()">Save Data</button>
@@ -527,6 +530,37 @@
             };
             box.appendChild(d);
         });
+    }
+
+    function backup() {
+        const d = new Date(), p = n => String(n).padStart(2, '0');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'tbhcalc', store, master: M, history: H })], { type: 'application/json' }));
+        a.download = 'tbhcalc-backup-' + p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + d.getFullYear() + '.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    async function restore(input) {
+        const file = input.files[0];
+        input.value = '';
+        if (!file) return;
+        try {
+            const v = JSON.parse(await file.text());
+            if (v.app !== 'tbhcalc' || !v.store.chicken || !v.store.mutton || !Array.isArray(v.master)) throw new Error('not a backup');
+            if (!confirm('Ippo irukkira rate maari, backup-la irukkiradhu varum. Restore pannalama?')) return;
+            store = { chicken: { ...defaults.chicken, ...v.store.chicken }, mutton: { ...defaults.mutton, ...v.store.mutton } };
+            M = v.master;
+            Object.entries(v.history || {}).forEach(([k, h]) => {
+                H[k] = h;
+                if (ready) sendHistory(k, h); else H[k].pending = true;
+            });
+            persist(); saveMaster(); loadTabToUI(); keepHistory();
+            alert('Restore aayiduchu');
+        } catch (e) {
+            console.error(e);
+            alert('Indha file-ah restore panna mudiyala. Backup file dhaana-nu paarunga.');
+        }
     }
 
     loadTabToUI();
