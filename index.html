@@ -73,6 +73,9 @@
         .nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff; border-top: 3px solid #c62828; z-index: 10; padding-bottom: env(safe-area-inset-bottom, 0px); }
         .nav button { flex: 1; border: none; background: #fff; color: #111; font-size: 14px; font-weight: 700; padding: 8px; }
         .nav button.on { background: #c62828; color: #fff; }
+        .it-grid { grid-template-columns: minmax(0,1fr) 76px minmax(0,1fr); align-items: end; }
+        .it-grid small { display: block; white-space: nowrap; font-size: 13px; margin-bottom: 3px; }
+        .it-grid input, .it-grid select, .add input, .add select { height: 42px; font-size: 16px; }
     </style>
 </head>
 <body>
@@ -159,6 +162,8 @@
         <button class="action wa" onclick="shareData()">Indha list-ah WhatsApp-la anuppu</button>
         </div>
 
+        <div id="p3" class="page" hidden><div class="section-title">Pazhaya kanakku (History)</div><div id="hist"></div></div>
+
         <div class="btn-group">
             <button class="action btn-save" onclick="saveData()">Save Data</button>
             <button class="action btn-reset" onclick="resetData()">Reset</button>
@@ -170,6 +175,7 @@
     <button id="n0" class="on" onclick="showPage(0)">🧅<br>Selavu</button>
     <button id="n1" onclick="showPage(1)">💰<br>Laabam</button>
     <button id="n2" onclick="showPage(2)">📋<br>List</button>
+    <button id="n3" onclick="showPage(3)">📅<br>History</button>
 </nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -218,7 +224,7 @@
             const row = document.createElement('div');
             row.className = 'it';
             row.innerHTML = '<div class="it-top"><b></b><span><span class="c"></span> <button aria-label="Delete">✕</button></span></div>' +
-                '<div class="it-grid"><label><small>Alavu (1 Kg-ku)</small><input type="number" min="0" inputmode="decimal"></label><label><small>Unit</small><select><option>g</option><option>ml</option><option>nos</option></select></label><label><small class="rl"></small><input type="number" min="0" inputmode="decimal"></label></div>';
+                '<div class="it-grid"><label><small>Alavu</small><input type="number" min="0" inputmode="decimal"></label><label><small>Unit</small><select><option>g</option><option>ml</option><option>nos</option></select></label><label><small class="rl"></small><input type="number" min="0" inputmode="decimal"></label></div>';
             const [q, rate] = row.querySelectorAll('input'), u = row.querySelector('select');
             const paint = () => {
                 row.querySelector('.c').innerText = '₹' + itemCost(i).toFixed(2);
@@ -263,7 +269,7 @@
     const money = n => (n < 0 ? '-₹' : '₹') + Math.abs(n).toFixed(0);
 
     function showPage(n) {
-        [0, 1, 2].forEach(i => { el('p' + i).hidden = i !== n; el('n' + i).classList.toggle('on', i === n); });
+        [0, 1, 2, 3].forEach(i => { el('p' + i).hidden = i !== n; el('n' + i).classList.toggle('on', i === n); });
         window.scrollTo(0, 0);
     }
 
@@ -330,11 +336,18 @@
     }
 
     function shareData() {
-        const lines = [...el('list').rows].slice(1).map(tr => {
-            const [n, q, c] = [...tr.cells].map(td => td.textContent.split('\n')[0]);
-            return n + (q ? ' - ' + q : '') + ' - ' + c;
-        });
-        const msg = 'Traditional Biriyani House\n' + (currentTab === 'chicken' ? 'Chicken' : 'Mutton') + ' - ' + el('listTitle').textContent + '\n\n' + lines.join('\n');
+        const rows = [...el('list').rows].slice(1).map(tr => [...tr.cells].map(td => td.textContent.split('\n')[0]));
+        const total = rows.pop()[2];
+        const rs = c => '₹' + (+c.replace('₹', '')).toLocaleString('en-IN');
+        const at = rows.findIndex(r => r[0] === 'Muttai');
+        const block = (title, list) => list.length ? '\n\n*' + title + '*\n' + list.map(([n, q, c], i) => (i + 1) + '. ' + n + (q ? ' (' + q + ')' : '') + ' : *' + rs(c) + '*').join('\n') : '';
+        const main = r => ['அரிசி', 'Chicken', 'Mutton'].includes(r[0]);
+        const items = rows.slice(0, at);
+        const msg = '🍛 *TRADITIONAL BIRIYANI HOUSE*\n' + (currentTab === 'chicken' ? '🍗 Chicken' : '🍖 Mutton') + ' - ' + num(el('listKg').value) + ' Kg porul list' +
+            block('🍚 Arisi & Kari', items.filter(main)) +
+            block('🧅 Masala & Porul', items.filter(r => !main(r))) +
+            block('📦 Matra selavu', rows.slice(at)) +
+            '\n\n━━━━━━━━━━\n💰 *MOTTHAM : ' + rs(total) + '*';
         window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     }
 
@@ -375,7 +388,8 @@
         try {
             localStorage.setItem('tbh_profit_calc', JSON.stringify(store));
             changed();
-            alert('✅ Chicken & Mutton data saved successfully!');
+            addHistory();
+            alert('✅ Save aayiduchu. History-la paakkalaam.');
         } catch (e) {
             console.error(e);
             alert('Ippo save panna mudiyala. Konjam neram kazhichu try pannunga.');
@@ -402,7 +416,7 @@
         timer = null;
         const at = +read('tbh_at') || Date.now();
         say('☁️ Save aaguthu...');
-        ref.set({ store, master: M, at }).then(() => say('☁️ Cloud-la save aayiduchu'))
+        ref.update({ store, master: M, at }).then(() => say('☁️ Cloud-la save aayiduchu'))
             .catch(e => { console.error(e); say('☁️ Cloud-la save aagala. Data indha phone-la irukku.'); });
     }
 
@@ -416,7 +430,7 @@
     function fromCloud(snap) {
         const v = snap.val(), first = !ready;
         ready = true;
-        if (!v || (first && read('tbh_cloud') && +read('tbh_at') > v.at)) return upload();
+        if (!v || !v.store || (first && read('tbh_cloud') && +read('tbh_at') > v.at)) return upload();
         write('tbh_cloud', '1');
         say('☁️ Cloud-oda sync aayiduchu');
         if (timer) return;
@@ -439,7 +453,54 @@
 
     function logout() { auth.signOut(); }
 
+    let H = {};
+    try { H = JSON.parse(localStorage.getItem('tbh_hist')) || {}; } catch (e) { console.error(e); }
+
+    function keepHistory() { write('tbh_hist', JSON.stringify(H)); showHistory(); }
+    function sendHistory(k, v) { ref.child('history').child(k).set(v).catch(e => console.error(e)); }
+
+    function addHistory() {
+        const d = new Date(), p = n => String(n).padStart(2, '0');
+        const date = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+        const k = date + '_' + currentTab, t = id => el(id).innerText;
+        H[k] = { date, tab: currentTab, price: store[currentTab].price, kgPrice: store[currentTab].kgPrice, plates: store[currentTab].plates,
+            cost: t('outCost'), sales: t('outSales'), profit: t('outProfit'), kgSales: t('kgSales'), kgProfit: t('kgProfit'),
+            items: M.filter(shown).map(i => [i.name, i.qty, i.unit, i.rate]) };
+        if (ready) sendHistory(k, H[k]); else H[k].pending = true;
+        keepHistory();
+    }
+
+    function showHistory() {
+        const box = el('hist');
+        box.innerHTML = '';
+        const keys = Object.keys(H).sort().reverse();
+        if (!keys.length) box.textContent = 'Innum edhuvum save pannala. Save Data amukkunga.';
+        keys.forEach(k => {
+            const h = H[k], d = document.createElement('details');
+            d.className = 'it';
+            const title = h.date.split('-').reverse().join('-') + ' • ' + (h.tab === 'chicken' ? 'Chicken' : 'Mutton');
+            const text = ['Sale rate: 1 plate ₹' + h.price + ', 1 Kg ₹' + h.kgPrice,
+                'Selavu: ' + h.cost,
+                'Plate virpanai (' + h.plates + '): ' + h.sales + ', laabam ' + h.profit,
+                'Kg virpanai: ' + h.kgSales + ', laabam ' + h.kgProfit,
+                '', 'Vaangina rate:'].concat(Object.values(h.items || {}).map(([n, q, u, rate]) => n + ' (' + q + ' ' + u + ') : ₹' + rate + ' / ' + ({ g: 'Kg', ml: 'litre', nos: 'nos' })[u])).join('\n');
+            d.innerHTML = '<summary></summary><div style="white-space:pre-line;margin:8px 0"></div><button class="wa">WhatsApp</button> <button class="action btn-reset" style="width:100%;margin-top:6px">Delete</button>';
+            d.querySelector('summary').textContent = title + ' • laabam ' + h.profit;
+            d.querySelector('div').textContent = text;
+            const [wa, del] = d.querySelectorAll('button');
+            wa.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('*Traditional Biriyani House*\n*' + title + '*\n\n' + text), '_blank');
+            del.onclick = () => {
+                if (!confirm(title + ' - delete pannalama?')) return;
+                delete H[k];
+                if (ready) ref.child('history').child(k).remove().catch(e => console.error(e));
+                keepHistory();
+            };
+            box.appendChild(d);
+        });
+    }
+
     loadTabToUI();
+    showHistory();
 
     if (window.firebase && firebase.database) {
         const app = firebase.initializeApp({ apiKey: 'AIzaSyDCE_0Jboj8JO_Ohyou1s_gq1aW8uz5NaQ', authDomain: 'kovil-contribution.firebaseapp.com', databaseURL: 'https://kovil-contribution-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'kovil-contribution', appId: '1:28634645704:web:7c937c3a2282be169851fd' }, 'tbhCalc');
@@ -451,6 +512,11 @@
             if (!u) return say('☁️ Login pannala. Data indha phone-la mattum irukku.');
             say('☁️ Cloud-la irundhu edukkuthu...');
             ref = app.database().ref('tbhCalc/' + u.uid);
+            ref.child('history').on('value', snap => {
+                const cloud = snap.val() || {};
+                Object.keys(H).filter(k => H[k].pending).forEach(k => { cloud[k] = { ...H[k], pending: null }; sendHistory(k, cloud[k]); });
+                H = cloud; keepHistory();
+            }, e => console.error(e));
             ref.on('value', fromCloud, e => { console.error(e); ready = false; say('☁️ Cloud anumathi illa. Firebase rules check pannanum.'); });
         });
     }
