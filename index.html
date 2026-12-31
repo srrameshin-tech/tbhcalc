@@ -77,6 +77,8 @@
         .it-grid small { display: block; white-space: nowrap; font-size: 13px; margin-bottom: 3px; }
         .it-grid input, .it-grid select, .add input, .add select { height: 42px; font-size: 16px; }
         .it-top b { font-weight: 800; font-size: 16px; }
+        .it-top .del { color: #fff; background: #c62828; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; margin-left: 6px; white-space: nowrap; }
+        .it-top { align-items: center; }
     </style>
 </head>
 <body>
@@ -226,7 +228,7 @@
         M.filter(shown).forEach(i => {
             const row = document.createElement('div');
             row.className = 'it';
-            row.innerHTML = '<div class="it-top"><b></b><span><span class="c"></span> <button aria-label="Delete">✕</button></span></div>' +
+            row.innerHTML = '<div class="it-top"><b></b><span><span class="c"></span> <button class="del">🗑 Delete</button></span></div>' +
                 '<div class="it-grid"><label><small>Alavu</small><input type="number" min="0" inputmode="decimal"></label><label><small>Unit</small><select><option>g</option><option>ml</option><option>nos</option></select></label><label><small class="rl"></small><input type="number" min="0" inputmode="decimal"></label></div>';
             const [q, rate] = row.querySelectorAll('input'), u = row.querySelector('select');
             const paint = () => {
@@ -237,7 +239,7 @@
             q.value = i.qty; u.value = i.unit; rate.value = i.rate; paint();
             row.oninput = () => { i.qty = num(q.value); i.unit = u.value; i.rate = num(rate.value); paint(); saveMaster(); calc(); };
             row.querySelector('button').onclick = () => {
-                if (confirm(i.name + ' - delete pannalama?')) { M.splice(M.indexOf(i), 1); saveMaster(); loadTabToUI(); }
+                if (confirm(i.name + (i.tab === 'both' ? ' - Chicken, Mutton rendulayum delete aagum. Delete pannalama?' : ' - delete pannalama?'))) { M.splice(M.indexOf(i), 1); saveMaster(); loadTabToUI(); }
             };
             el('items').appendChild(row);
         });
