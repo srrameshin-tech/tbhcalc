@@ -3,95 +3,208 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>1 Kg Biriyani Profit Calculator</title>
+    <title>Traditional Biriyani House - 1 Kg Profit Calculator</title>
     <style>
+        :root { --maroon: #b71c1c; --maroon-dark: #7f0000; --gold: #f59e0b; --gold-light: #fef3c7; --cream: #f8f5f0; --card-bg: #ffffff; --text: #2d2d2d; --muted: #666666; --green: #15803d; --red: #b91c1c; }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background: #f4f1ea; margin: 0; padding: 15px; color: #333; }
-        .container { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-        h2 { text-align: center; color: #b71c1c; margin-top: 0; font-size: 20px; }
-        .section-title { font-size: 14px; font-weight: bold; color: #555; border-bottom: 2px solid #eee; padding-bottom: 5px; margin: 15px 0 10px; }
-        .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .row label { font-size: 14px; flex: 1; }
-        .row input { width: 110px; padding: 8px; border: 1px solid #ccc; border-radius: 6px; text-align: right; font-size: 14px; }
-        .summary { background: #fff8e1; border: 1px solid #ffe082; padding: 15px; border-radius: 8px; margin-top: 20px; }
-        .sum-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px; }
-        .sum-row.total { font-weight: bold; font-size: 18px; border-top: 1px dashed #ccc; padding-top: 8px; }
-        .profit { color: #2e7d32; }
-        .loss { color: #c62828; }
-        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
-        button { flex: 1; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
-        .btn-save { background: #b71c1c; color: #fff; }
-        .btn-reset { background: #e0e0e0; color: #333; }
+        body { background: var(--cream); margin: 0; padding: 14px; color: var(--text); }
+        .container { max-width: 520px; margin: 0 auto; background: var(--card-bg); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); overflow: hidden; }
+        .header { background: linear-gradient(135deg, var(--maroon), var(--maroon-dark)); color: #fff; padding: 18px 20px; text-align: center; }
+        .header h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+        .header p { margin: 4px 0 0; font-size: 13px; opacity: 0.9; color: var(--gold-light); }
+        .tabs { display: flex; background: #f1ebe2; padding: 6px; gap: 6px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; background: transparent; color: var(--muted); transition: all 0.2s; }
+        .tab-btn.active { background: var(--card-bg); color: var(--maroon); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .content { padding: 18px 20px 22px; }
+        .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--maroon); border-bottom: 2px solid var(--gold-light); padding-bottom: 6px; margin: 16px 0 12px; }
+        .section-title:first-child { margin-top: 0; }
+        .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+        .row label { font-size: 14px; flex: 1; color: #333; }
+        .input-wrap { position: relative; width: 115px; }
+        .input-wrap span { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: #888; font-size: 13px; }
+        .input-wrap input { width: 100%; padding: 8px 8px 8px 22px; border: 1px solid #d6d0c4; border-radius: 8px; text-align: right; font-size: 14px; font-weight: 600; outline: none; }
+        .input-wrap.no-prefix input { padding-left: 8px; }
+        .input-wrap input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+        .summary { background: var(--gold-light); border: 1px solid #fcd34d; border-radius: 12px; padding: 16px; margin-top: 20px; }
+        .sum-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+        .sum-row.total { font-size: 18px; font-weight: 800; border-top: 1px dashed #d97706; padding-top: 10px; margin-top: 8px; margin-bottom: 4px; }
+        .profit { color: var(--green); }
+        .loss { color: var(--red); }
+        .bar-container { margin-top: 12px; }
+        .bar-labels { display: flex; justify-content: space-between; font-size: 12px; color: #555; margin-bottom: 4px; font-weight: 600; }
+        .bar { height: 12px; border-radius: 6px; background: #e5e7eb; overflow: hidden; display: flex; }
+        .bar-cost { background: var(--maroon); height: 100%; transition: width 0.3s; }
+        .bar-profit { background: var(--green); height: 100%; transition: width 0.3s; }
+        .weekend-box { background: #fdfaf5; border: 1px solid #e7dfd2; border-radius: 10px; padding: 12px 14px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+        .weekend-box label { font-size: 13px; font-weight: 600; color: #444; }
+        .weekend-box input { width: 65px; padding: 5px; border: 1px solid #d6d0c4; border-radius: 6px; text-align: center; font-weight: 700; margin: 0 6px; }
+        .weekend-val { font-size: 16px; font-weight: 800; color: var(--green); }
+        .weekend-val.loss { color: var(--red); }
+        .btn-group { display: flex; gap: 10px; margin-top: 18px; }
+        button.action { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .btn-save { background: var(--maroon); color: #fff; }
+        .btn-save:active { background: var(--maroon-dark); }
+        .btn-reset { background: #e5e0d8; color: #333; }
     </style>
 </head>
 <body>
-
 <div class="container">
-    <h2>🍛 1 Kg Biriyani Profit Calculator</h2>
-
-    <div class="section-title">1. Purchase Cost (1 Kg Making Cost in ₹)</div>
-    <div class="row"><label>Rice (1 Kg)</label><input type="number" id="rice" value="120" oninput="calc()"></div>
-    <div class="row"><label>Meat (Chicken/Mutton)</label><input type="number" id="meat" value="280" oninput="calc()"></div>
-    <div class="row"><label>Oil & Ghee</label><input type="number" id="oil" value="90" oninput="calc()"></div>
-    <div class="row"><label>Masala, Onion, Curd, Etc.</label><input type="number" id="masala" value="100" oninput="calc()"></div>
-    <div class="row"><label>Sides (Raita, Brinjal)</label><input type="number" id="sides" value="60" oninput="calc()"></div>
-    <div class="row"><label>Gas / Electricity / Labour</label><input type="number" id="gas" value="50" oninput="calc()"></div>
-    <div class="row"><label>Packaging (Boxes & Bags)</label><input type="number" id="pack" value="60" oninput="calc()"></div>
-    <div class="row"><label>Ads / Delivery / Other</label><input type="number" id="other" value="40" oninput="calc()"></div>
-
-    <div class="section-title">2. Sales Details (1 Kg Output)</div>
-    <div class="row"><label>Total Plates from 1 Kg</label><input type="number" id="plates" value="6" oninput="calc()"></div>
-    <div class="row"><label>Selling Price per Plate (₹)</label><input type="number" id="price" value="220" oninput="calc()"></div>
-    <div class="row"><label>Platform Fee / Discount (%)</label><input type="number" id="comm" value="0" oninput="calc()"></div>
-
-    <div class="summary">
-        <div class="sum-row"><span>Total Cost (1 Kg):</span><span id="outCost">₹0</span></div>
-        <div class="sum-row"><span>Cost per Plate:</span><span id="outPlateCost">₹0</span></div>
-        <div class="sum-row"><span>Gross Sales (1 Kg):</span><span id="outSales">₹0</span></div>
-        <div class="sum-row"><span>Commission/Discount:</span><span id="outComm">₹0</span></div>
-        <div class="sum-row total"><span>Net Profit (1 Kg):</span><span id="outProfit">₹0</span></div>
-        <div class="sum-row"><span>Profit Margin:</span><span id="outMargin">0%</span></div>
+    <div class="header">
+        <h1>🍛 1 Kg Biriyani Profit Calculator</h1>
+        <p>Traditional Biriyani House • In & Out Costing</p>
     </div>
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-chicken" onclick="switchTab('chicken')">🍗 Chicken</button>
+        <button class="tab-btn" id="tab-mutton" onclick="switchTab('mutton')">🍖 Mutton</button>
+    </div>
+    <div class="content">
+        <div class="section-title">1. Purchase Cost (1 Kg Making)</div>
+        <div class="row"><label>Rice (1 Kg Basmati / Seeraga Samba)</label><div class="input-wrap"><span>₹</span><input type="number" id="rice" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label id="meat-label">Chicken (1.25 - 1.5 Kg)</label><div class="input-wrap"><span>₹</span><input type="number" id="meat" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Oil & Ghee</label><div class="input-wrap"><span>₹</span><input type="number" id="oil" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Masala, Onion, Tomato, Curd, Mint</label><div class="input-wrap"><span>₹</span><input type="number" id="masala" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Sides (Raita, Brinjal, Sweet)</label><div class="input-wrap"><span>₹</span><input type="number" id="sides" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Gas / Firewood / Electricity</label><div class="input-wrap"><span>₹</span><input type="number" id="gas" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Packaging (Boxes, Covers, Bags)</label><div class="input-wrap"><span>₹</span><input type="number" id="pack" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Ads / Labour / Other Expenses</label><div class="input-wrap"><span>₹</span><input type="number" id="other" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
 
-    <div class="btn-group">
-        <button class="btn-save" onclick="saveData()">Save Data</button>
-        <button class="btn-reset" onclick="resetData()">Reset</button>
+        <div class="row"><label>Egg (1 muttai vilai, plate-ku 1)</label><div class="input-wrap"><span>₹</span><input type="number" id="egg" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+
+        <div class="section-title">2. Sales Details (1 Kg Output)</div>
+        <div class="row"><label>Vendha biriyani total weight (Kg) - 1 Kg arisi + 1 Kg kari</label><div class="input-wrap no-prefix"><input type="number" id="weight" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>1 plate evalavu (grams)</label><div class="input-wrap no-prefix"><input type="number" id="grams" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label id="outWeight"></label></div>
+        <div class="row"><label>Total Plates from 1 Kg</label><div class="input-wrap no-prefix"><input type="number" id="plates" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Selling Price per Plate</label><div class="input-wrap"><span>₹</span><input type="number" id="price" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Discount / Platform Fee (%)</label><div class="input-wrap no-prefix"><input type="number" id="comm" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+
+        <div class="summary">
+            <div class="sum-row"><span>Total Cost (1 Kg):</span><span id="outCost">₹0</span></div>
+            <div class="sum-row"><span>Cost per Plate:</span><span id="outPlateCost">₹0</span></div>
+            <div class="sum-row"><span>Gross Sales (1 Kg):</span><span id="outSales">₹0</span></div>
+            <div class="sum-row"><span>Discount / Fee:</span><span id="outComm">-₹0</span></div>
+            <div class="sum-row total"><span>Net Profit (1 Kg):</span><span id="outProfit">₹0</span></div>
+            <div class="sum-row"><span>Profit Margin:</span><span id="outMargin">0%</span></div>
+            <div class="sum-row"><span>Nashtam illaama irukka min. plate vilai:</span><span id="outMin">₹0</span></div>
+            <div class="bar-container">
+                <div class="bar-labels"><span id="barCostText">Cost: 0%</span><span id="barProfitText">Profit: 0%</span></div>
+                <div class="bar">
+                    <div class="bar-cost" id="barCost" style="width: 50%"></div>
+                    <div class="bar-profit" id="barProfit" style="width: 50%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="weekend-box">
+            <label>Total Batch Profit (<input type="number" id="batchKg" value="10" inputmode="decimal" min="0" oninput="calc(); persist()"> Kg):</label>
+            <span class="weekend-val" id="outBatch">₹0</span>
+        </div>
+        <div class="sum-row" style="margin-top:10px"><span>Batch-ku thevaiyana panam:</span><span id="outInvest">₹0</span></div>
+
+        <div class="btn-group">
+            <button class="action btn-save" onclick="saveData()">Save Data</button>
+            <button class="action btn-reset" onclick="resetData()">Reset</button>
+            <button class="action btn-reset" onclick="shareData()">WhatsApp</button>
+        </div>
     </div>
 </div>
 
 <script>
-    const ids = ['rice', 'meat', 'oil', 'masala', 'sides', 'gas', 'pack', 'other', 'plates', 'price', 'comm'];
+    const fields = ['rice', 'meat', 'oil', 'masala', 'sides', 'gas', 'pack', 'other', 'egg', 'weight', 'grams', 'plates', 'price', 'comm', 'batchKg'];
+    const defaults = {
+        chicken: { rice: 120, meat: 280, oil: 90, masala: 100, sides: 60, gas: 50, pack: 60, other: 40, egg: 7, weight: 0, grams: 600, plates: 7, price: 230, comm: 0, batchKg: 10 },
+        mutton:  { rice: 120, meat: 900, oil: 110, masala: 120, sides: 70, gas: 60, pack: 60, other: 50, egg: 7, weight: 0, grams: 600, plates: 7, price: 350, comm: 0, batchKg: 10 }
+    };
+    let currentTab = 'chicken';
+    let store = JSON.parse(JSON.stringify(defaults));
+    try {
+        const saved = JSON.parse(localStorage.getItem('tbh_profit_calc')) || {};
+        Object.assign(store.chicken, saved.chicken);
+        Object.assign(store.mutton, saved.mutton);
+    } catch (e) { console.error(e); }
+
+    const el = id => document.getElementById(id);
+
+    function loadTabToUI() {
+        fields.forEach(id => el(id).value = store[currentTab][id]);
+        el('meat-label').innerText = currentTab === 'chicken' ? 'Chicken (1.25 - 1.5 Kg)' : 'Mutton (1.25 Kg)';
+        calc();
+    }
+
+    function saveUIToStore() {
+        fields.forEach(id => store[currentTab][id] = Math.max(0, parseFloat(el(id).value) || 0));
+    }
+
+    function switchTab(tab) {
+        saveUIToStore();
+        currentTab = tab;
+        el('tab-chicken').classList.toggle('active', tab === 'chicken');
+        el('tab-mutton').classList.toggle('active', tab === 'mutton');
+        loadTabToUI();
+    }
+
+    const money = n => (n < 0 ? '-₹' : '₹') + Math.abs(n).toFixed(0);
 
     function calc() {
-        const val = id => parseFloat(document.getElementById(id).value) || 0;
-
-        const totalCost = val('rice') + val('meat') + val('oil') + val('masala') + val('sides') + val('gas') + val('pack') + val('other');
-        const plates = val('plates') || 1;
-        const grossSales = plates * val('price');
-        const commAmt = grossSales * (val('comm') / 100);
+        saveUIToStore();
+        const d = store[currentTab];
+        const auto = d.weight > 0 && d.grams > 0;
+        let info = 'Weight pottaa plate count thaana varum';
+        if (auto) {
+            const totalG = Math.round(d.weight * 1000);
+            d.plates = Math.floor(totalG / d.grams);
+            el('plates').value = d.plates;
+            info = d.plates + ' plate varum, meedhi ' + (totalG - d.plates * d.grams) + ' g';
+        }
+        el('plates').readOnly = auto;
+        el('outWeight').innerText = info;
+        const totalCost = d.rice + d.meat + d.oil + d.masala + d.sides + d.gas + d.pack + d.other + d.egg * d.plates;
+        const plates = d.plates > 0 ? d.plates : 1;
+        const grossSales = d.plates * d.price;
+        const commAmt = grossSales * (d.comm / 100);
         const netSales = grossSales - commAmt;
         const netProfit = netSales - totalCost;
-        const plateCost = totalCost / plates;
         const margin = netSales > 0 ? (netProfit / netSales) * 100 : 0;
+        const batchProfit = netProfit * (d.batchKg || 0);
 
-        document.getElementById('outCost').innerText = '₹' + totalCost.toFixed(0);
-        document.getElementById('outPlateCost').innerText = '₹' + plateCost.toFixed(0);
-        document.getElementById('outSales').innerText = '₹' + grossSales.toFixed(0);
-        document.getElementById('outComm').innerText = '-₹' + commAmt.toFixed(0);
+        el('outCost').innerText = money(totalCost);
+        el('outPlateCost').innerText = money(totalCost / plates);
+        el('outSales').innerText = money(grossSales);
+        el('outComm').innerText = '-₹' + commAmt.toFixed(0);
+        el('outProfit').innerText = money(netProfit);
+        el('outProfit').className = netProfit >= 0 ? 'profit' : 'loss';
+        el('outMargin').innerText = margin.toFixed(1) + '%';
+        el('outBatch').innerText = money(batchProfit);
+        el('outBatch').className = batchProfit >= 0 ? 'weekend-val' : 'weekend-val loss';
 
-        const profitEl = document.getElementById('outProfit');
-        profitEl.innerText = '₹' + netProfit.toFixed(0);
-        profitEl.className = netProfit >= 0 ? 'profit' : 'loss';
+        const sold = d.plates * (1 - d.comm / 100);
+        el('outMin').innerText = sold > 0 ? money(Math.ceil(totalCost / sold)) : '-';
+        el('outInvest').innerText = money(totalCost * d.batchKg);
+        const ok = netSales > 0 && netProfit >= 0;
+        const costPct = ok ? (totalCost / netSales) * 100 : 100;
+        el('barCost').style.width = costPct + '%';
+        el('barProfit').style.width = (100 - costPct) + '%';
+        el('barCostText').innerText = ok ? 'Cost: ' + costPct.toFixed(0) + '%' : 'Cost: 100%+';
+        el('barProfitText').innerText = ok ? 'Profit: ' + (100 - costPct).toFixed(0) + '%' : 'Loss';
+    }
 
-        document.getElementById('outMargin').innerText = margin.toFixed(1) + '%';
+    function persist() {
+        try { localStorage.setItem('tbh_profit_calc', JSON.stringify(store)); } catch (e) { console.error(e); }
+    }
+
+    function shareData() {
+        const t = id => el(id).innerText;
+        const msg = 'Traditional Biriyani House - ' + (currentTab === 'chicken' ? 'Chicken' : 'Mutton') +
+            '\n1 Kg cost: ' + t('outCost') + '\nSales: ' + t('outSales') + '\nProfit: ' + t('outProfit') +
+            '\n' + el('batchKg').value + ' Kg profit: ' + t('outBatch');
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     }
 
     function saveData() {
-        const data = {};
-        ids.forEach(id => data[id] = document.getElementById(id).value);
+        saveUIToStore();
         try {
-            localStorage.setItem('biriyaniCalc', JSON.stringify(data));
-            alert('Data saved successfully!');
+            localStorage.setItem('tbh_profit_calc', JSON.stringify(store));
+            alert('✅ Chicken & Mutton data saved successfully!');
         } catch (e) {
             console.error(e);
             alert('Ippo save panna mudiyala. Konjam neram kazhichu try pannunga.');
@@ -99,22 +212,14 @@
     }
 
     function resetData() {
-        if (confirm('Ellam clear pannalama?')) {
-            try { localStorage.removeItem('biriyaniCalc'); } catch (e) { console.error(e); }
-            location.reload();
+        if (confirm('Default values-ku reset pannalama?')) {
+            try { localStorage.removeItem('tbh_profit_calc'); } catch (e) { console.error(e); }
+            store = JSON.parse(JSON.stringify(defaults));
+            loadTabToUI();
         }
     }
 
-    window.onload = function() {
-        try {
-            const data = JSON.parse(localStorage.getItem('biriyaniCalc') || '{}') || {};
-            ids.forEach(id => { if (data[id] !== undefined) document.getElementById(id).value = data[id]; });
-        } catch (e) {
-            console.error(e);
-        }
-        calc();
-    };
+    loadTabToUI();
 </script>
-
 </body>
 </html>
