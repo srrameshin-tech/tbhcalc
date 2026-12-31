@@ -81,6 +81,11 @@
         .it-top { align-items: center; }
         .it-top .ed { color: #fff; background: #1565c0; border: none; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; margin-left: 6px; white-space: nowrap; }
         .it-top .del { border: none; }
+        .it-top { flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+        .it-top > span { display: contents; }
+        .it-top b { flex: 1 1 calc(100% - 110px); min-width: 0; }
+        .it-top .c { white-space: nowrap; font-size: 16px; }
+        .it-top .ed, .it-top .del { order: 2; flex: 1 1 calc(50% - 4px); margin: 0; height: 36px; padding: 0 6px; }
     </style>
 </head>
 <body>
