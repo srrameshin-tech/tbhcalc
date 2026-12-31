@@ -76,6 +76,7 @@
         .it-grid { grid-template-columns: minmax(0,1fr) 76px minmax(0,1fr); align-items: end; }
         .it-grid small { display: block; white-space: nowrap; font-size: 13px; margin-bottom: 3px; }
         .it-grid input, .it-grid select, .add input, .add select { height: 42px; font-size: 16px; }
+        .it-top b { font-weight: 800; font-size: 16px; }
     </style>
 </head>
 <body>
@@ -196,7 +197,7 @@
 
     const el = id => document.getElementById(id);
 
-    const base = [['அரிசி',1000,'g',120],['Chicken',1000,'g',280,'chicken'],['Mutton',1000,'g',900,'mutton'],
+    const base = [['அரிசி',1000,'g',120],['சிக்கன்',1000,'g',280,'chicken'],['மட்டன்',1000,'g',900,'mutton'],
         ['தோல் உரித்த பூண்டு',150],['தோல் உரித்த இஞ்சி',100],['கடலை எண்ணெய்',250,'g',250],['நெய்',0],['பட்டை',5],['ஏலக்காய்',2],['கிராம்பு',1.5],['பிரியாணி இலை',0],
         ['வெங்காயம்',300],['தக்காளி',250],['கொத்தமல்லி + புதினா',30],['தயிர்',100],['சக்தி மிளகாய் தூள்',10],['கல் உப்பு (மசாலா)',25],['பெரிய எலுமிச்சை',1,'nos'],['உப்பு (உலை)',50],
         ['மஞ்சள் தூள்',5],['கரம் மசாலா',10],['பச்சை மிளகாய்',4,'nos']]
@@ -219,6 +220,8 @@
     function saveMaster() { try { localStorage.setItem('tbh_master', JSON.stringify(M)); changed(); } catch (e) { console.error(e); } }
 
     function renderItems() {
+        const tamil = { Chicken: 'சிக்கன்', Mutton: 'மட்டன்' };
+        M.forEach(i => i.name = tamil[i.name] || i.name);
         el('items').innerHTML = '';
         M.filter(shown).forEach(i => {
             const row = document.createElement('div');
@@ -341,7 +344,7 @@
         const rs = c => '₹' + (+c.replace('₹', '')).toLocaleString('en-IN');
         const at = rows.findIndex(r => r[0] === 'Muttai');
         const block = (title, list) => list.length ? '\n\n*' + title + '*\n' + list.map(([n, q, c], i) => (i + 1) + '. ' + n + (q ? ' (' + q + ')' : '') + ' : *' + rs(c) + '*').join('\n') : '';
-        const main = r => ['அரிசி', 'Chicken', 'Mutton'].includes(r[0]);
+        const main = r => ['அரிசி', 'சிக்கன்', 'மட்டன்'].includes(r[0]);
         const items = rows.slice(0, at);
         const msg = '🍛 *TRADITIONAL BIRIYANI HOUSE*\n' + (currentTab === 'chicken' ? '🍗 Chicken' : '🍖 Mutton') + ' - ' + num(el('listKg').value) + ' Kg porul list' +
             block('🍚 Arisi & Kari', items.filter(main)) +
