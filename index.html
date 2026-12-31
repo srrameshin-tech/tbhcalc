@@ -53,6 +53,26 @@
         .it small { color: var(--muted); }
         .add { margin-top: 10px; } .add summary { color: var(--maroon); font-weight: 700; padding: 6px 0; }
         .add > * { margin-bottom: 6px; } .add button { width: 100%; }
+        body { background: #fff3e0; color: #111; padding-bottom: 90px; font-weight: 500; }
+        .container { overflow: visible; }
+        .header { background: linear-gradient(135deg, #d50000, #ff6d00); border-radius: 16px 16px 0 0; }
+        .header p { color: #fff; }
+        .tabs { position: sticky; top: 0; z-index: 5; background: #ffe0b2; }
+        .tab-btn { color: #111; background: #fff; }
+        .tab-btn.active { background: #c62828; color: #fff; }
+        .row label, .it-top, .it small, #list td, .sum-row, .bar-labels { color: #111; font-weight: 600; }
+        .section-title { background: #1b5e20; color: #fff; padding: 9px 10px; border: none; border-radius: 8px; font-size: 14px; }
+        .it { background: #fff8e1; border: 1px solid #ffb300; border-left: 6px solid #ff6d00; border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+        .it-top .c { color: #1b5e20; font-weight: 800; }
+        input, select { color: #000; border-color: #8d6e63 !important; }
+        .kgcard { background: #e3f2fd; border-color: #1565c0; }
+        #list tr:first-child { background: #ffe082; }
+        #list tr:last-child { background: #1b5e20; font-size: 17px; }
+        #list tr:last-child td { color: #fff; font-weight: 800; }
+        .wa { width: 100%; margin-top: 12px; padding: 12px; border: none; border-radius: 10px; background: #128c4a; color: #fff; font-weight: 700; font-size: 15px; }
+        .nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff; border-top: 3px solid #c62828; z-index: 10; padding-bottom: env(safe-area-inset-bottom, 0px); }
+        .nav button { flex: 1; border: none; background: #fff; color: #111; font-size: 14px; font-weight: 700; padding: 8px; }
+        .nav button.on { background: #c62828; color: #fff; }
     </style>
 </head>
 <body>
@@ -71,6 +91,7 @@
         <button class="tab-btn" id="tab-mutton" onclick="switchTab('mutton')">🍖 Mutton</button>
     </div>
     <div class="content">
+        <div id="p0" class="page">
         <div class="section-title">1. Porul master (1 Kg making)</div>
         <div id="warn" style="color:var(--red);font-size:13px;margin-bottom:8px"></div>
         <div id="items"></div>
@@ -88,9 +109,11 @@
 
         <div class="row"><label>Egg (1 muttai vilai, plate-ku 1)</label><div class="input-wrap"><span>₹</span><input type="number" id="egg" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
 
+        </div>
+        <div id="p1" class="page" hidden>
         <div class="section-title">2. Sales Details (1 Kg Output)</div>
-        <div class="row"><label>Vendha biriyani total weight (grams) - 1 Kg arisi + 1 Kg kari, udhaaranam 5300</label><div class="input-wrap no-prefix"><input type="number" id="weight" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
-        <div class="row"><label>1 plate evalavu (grams)</label><div class="input-wrap no-prefix"><input type="number" id="grams" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="row"><label>Vendha biriyani total weight (grams) - 1 Kg arisi + 1 Kg kari, udhaaranam 5300</label><div class="input-wrap no-prefix"><input type="number" id="weight" inputmode="decimal" min="0" oninput="fillPlates(); calc(); persist()"></div></div>
+        <div class="row"><label>1 plate evalavu (grams)</label><div class="input-wrap no-prefix"><input type="number" id="grams" inputmode="decimal" min="0" oninput="fillPlates(); calc(); persist()"></div></div>
         <div class="row"><label id="outWeight"></label></div>
         <div class="row"><label>Total Plates from 1 Kg</label><div class="input-wrap no-prefix"><input type="number" id="plates" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
         <div class="row"><label>Selling Price per Plate</label><div class="input-wrap"><span>₹</span><input type="number" id="price" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
@@ -113,6 +136,13 @@
             </div>
         </div>
 
+        <div class="summary kgcard">
+            <div class="sum-row"><b>Kg kanakkula vithaa</b></div>
+            <div class="row"><label>1 Kg Biriyani virkum vilai</label><div class="input-wrap"><span>₹</span><input type="number" id="kgPrice" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+            <div class="sum-row"><span id="kgQty"></span><span id="kgSales"></span></div>
+            <div class="sum-row total"><span>Laabam:</span><span id="kgProfit"></span></div>
+        </div>
+
         <div class="weekend-box">
             <label>Batch evalavu (<input type="number" id="batchKg" value="10" inputmode="decimal" min="0" oninput="calc(); persist()"> Kg arisi):</label>
         </div>
@@ -120,22 +150,35 @@
         <div class="sum-row"><span id="lblSales">Vithaa varra panam:</span><span id="outBatchSales">₹0</span></div>
         <div class="sum-row total"><span>Laabam:</span><span class="weekend-val" id="outBatch">₹0</span></div>
 
+        </div>
+        <div id="p2" class="page" hidden>
+        <div class="section-title" id="listTitle">Porul list</div>
+        <div class="row"><label>Evalavu Kg-ku list venum?</label><div class="input-wrap no-prefix"><input id="listKg" type="number" min="0" inputmode="decimal" value="1" oninput="calc()"></div></div>
+        <table id="list" style="width:100%;font-size:14px;border-collapse:collapse"></table>
+
+        <button class="action wa" onclick="shareData()">Indha list-ah WhatsApp-la anuppu</button>
+        </div>
+
         <div class="btn-group">
             <button class="action btn-save" onclick="saveData()">Save Data</button>
             <button class="action btn-reset" onclick="resetData()">Reset</button>
-            <button class="action btn-reset" onclick="shareData()">WhatsApp</button>
         </div>
     </div>
 </div>
 
+<nav class="nav">
+    <button id="n0" class="on" onclick="showPage(0)">🧅<br>Selavu</button>
+    <button id="n1" onclick="showPage(1)">💰<br>Laabam</button>
+    <button id="n2" onclick="showPage(2)">📋<br>List</button>
+</nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script>
-    const fields = ['sides', 'gas', 'pack', 'other', 'egg', 'weight', 'grams', 'plates', 'price', 'comm', 'batchKg'];
+    const fields = ['sides', 'gas', 'pack', 'other', 'egg', 'weight', 'grams', 'plates', 'price', 'kgPrice', 'comm', 'batchKg'];
     const defaults = {
-        chicken: { sides: 60, gas: 50, pack: 60, other: 40, egg: 7, weight: 0, grams: 600, plates: 7, price: 230, comm: 0, batchKg: 10 },
-        mutton:  { sides: 70, gas: 60, pack: 60, other: 50, egg: 7, weight: 0, grams: 600, plates: 7, price: 350, comm: 0, batchKg: 10 }
+        chicken: { sides: 60, gas: 50, pack: 60, other: 40, egg: 7, weight: 0, grams: 600, plates: 7, price: 230, kgPrice: 1550, comm: 0, batchKg: 10 },
+        mutton:  { sides: 70, gas: 60, pack: 60, other: 50, egg: 7, weight: 0, grams: 600, plates: 7, price: 350, kgPrice: 2400, comm: 0, batchKg: 10 }
     };
     let currentTab = 'chicken';
     let store = JSON.parse(JSON.stringify(defaults));
@@ -175,11 +218,11 @@
             const row = document.createElement('div');
             row.className = 'it';
             row.innerHTML = '<div class="it-top"><b></b><span><span class="c"></span> <button aria-label="Delete">✕</button></span></div>' +
-                '<div class="it-grid"><input type="number" min="0" inputmode="decimal"><select><option>g</option><option>ml</option><option>nos</option></select><input type="number" min="0" inputmode="decimal"></div><small></small>';
+                '<div class="it-grid"><label><small>Alavu (1 Kg-ku)</small><input type="number" min="0" inputmode="decimal"></label><label><small>Unit</small><select><option>g</option><option>ml</option><option>nos</option></select></label><label><small class="rl"></small><input type="number" min="0" inputmode="decimal"></label></div>';
             const [q, rate] = row.querySelectorAll('input'), u = row.querySelector('select');
             const paint = () => {
                 row.querySelector('.c').innerText = '₹' + itemCost(i).toFixed(2);
-                row.querySelector('small').innerText = 'Alavu | unit | rate (1 ' + ({ g: 'Kg', ml: 'litre', nos: 'piece' })[i.unit] + '-ku)';
+                row.querySelector('.rl').innerText = '1 ' + ({ g: 'Kg', ml: 'litre', nos: 'piece' })[i.unit] + ' rate ₹';
             };
             row.querySelector('b').innerText = i.name;
             q.value = i.qty; u.value = i.unit; rate.value = i.rate; paint();
@@ -219,6 +262,16 @@
 
     const money = n => (n < 0 ? '-₹' : '₹') + Math.abs(n).toFixed(0);
 
+    function showPage(n) {
+        [0, 1, 2].forEach(i => { el('p' + i).hidden = i !== n; el('n' + i).classList.toggle('on', i === n); });
+        window.scrollTo(0, 0);
+    }
+
+    function fillPlates() {
+        const w = num(el('weight').value), g = num(el('grams').value);
+        if (w > 0 && g > 0) el('plates').value = Math.floor(Math.round(w < 50 ? w * 1000 : w) / g);
+    }
+
     function calc() {
         saveUIToStore();
         const d = store[currentTab];
@@ -226,12 +279,10 @@
         let info = 'Weight pottaa plate count thaana varum';
         if (auto) {
             const totalG = Math.round(d.weight < 50 ? d.weight * 1000 : d.weight);
-            d.plates = Math.floor(totalG / d.grams);
-            el('plates').value = d.plates;
-            info = d.plates + ' plate varum, meedhi ' + (totalG - d.plates * d.grams) + ' g';
+            const fit = Math.floor(totalG / d.grams);
+            info = fit + ' plate varum, meedhi ' + (totalG - fit * d.grams) + ' g';
             if (totalG < 2000 || totalG > 8000 || d.grams < 200 || d.grams > 1500) info += '. Weight, plate grams sariya-nu paarunga';
         }
-        el('plates').readOnly = auto;
         el('outWeight').innerText = info;
         const totalCost = M.filter(shown).reduce((a, i) => a + itemCost(i), 0) + d.sides + d.gas + d.pack + d.other + d.egg * d.plates;
         const plates = d.plates;
@@ -259,6 +310,13 @@
         el('outInvest').innerText = money(totalCost * d.batchKg);
         el('outBatchSales').innerText = money(netSales * d.batchKg);
         el('lblSales').innerText = (d.plates * d.batchKg) + ' plate vithaa varra panam:';
+        renderList(d, totalCost);
+        const cooked = d.weight > 0 ? (d.weight < 50 ? d.weight : d.weight / 1000) : d.plates * d.grams / 1000;
+        const kgSale = cooked * d.kgPrice * (1 - Math.min(d.comm, 100) / 100);
+        el('kgQty').innerText = +cooked.toFixed(2) + ' Kg biriyani virpanai:';
+        el('kgSales').innerText = money(kgSale);
+        el('kgProfit').innerText = money(kgSale - totalCost);
+        el('kgProfit').className = kgSale >= totalCost ? 'profit' : 'loss';
         const ok = netSales > 0 && netProfit >= 0;
         const costPct = ok ? (totalCost / netSales) * 100 : 100;
         el('barCost').style.width = costPct + '%';
@@ -272,11 +330,43 @@
     }
 
     function shareData() {
-        const t = id => el(id).innerText;
-        const msg = 'Traditional Biriyani House - ' + (currentTab === 'chicken' ? 'Chicken' : 'Mutton') +
-            '\n1 Kg cost: ' + t('outCost') + '\nSales: ' + t('outSales') + '\nProfit: ' + t('outProfit') +
-            '\n' + el('batchKg').value + ' Kg profit: ' + t('outBatch');
+        const lines = [...el('list').rows].slice(1).map(tr => {
+            const [n, q, c] = [...tr.cells].map(td => td.textContent.split('\n')[0]);
+            return n + (q ? ' - ' + q : '') + ' - ' + c;
+        });
+        const msg = 'Traditional Biriyani House\n' + (currentTab === 'chicken' ? 'Chicken' : 'Mutton') + ' - ' + el('listTitle').textContent + '\n\n' + lines.join('\n');
         window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    const amount = (q, u) => {
+        const round = n => +n.toFixed(2);
+        if (u === 'nos') return round(q) + ' nos';
+        return q >= 1000 ? round(q / 1000) + (u === 'g' ? ' Kg' : ' litre') : round(q) + ' ' + u;
+    };
+
+    function renderList(d, total) {
+        const kg = num(el('listKg').value);
+        const per = { g: 'Kg', ml: 'litre', nos: 'nos' };
+        const rows = M.filter(i => shown(i) && i.qty > 0).map(i => [i.name, i.rate ? '₹' + i.rate + ' / ' + per[i.unit] : 'rate illa', i.qty, i.unit, itemCost(i)]);
+        rows.push(['Muttai', '₹' + d.egg + ' / nos', d.plates, 'nos', d.egg * d.plates]);
+        [['sides', 'Sides'], ['gas', 'Gas / Viragu'], ['pack', 'Packing'], ['other', 'Matra selavu']].forEach(([k, n]) => rows.push([n, '', 0, '', d[k]]));
+        el('listTitle').innerText = kg + ' Kg seiya porul rate list';
+        el('list').innerHTML = '';
+        const add = (cells, bold) => {
+            const tr = el('list').insertRow();
+            tr.style.borderBottom = '1px solid #eee7da';
+            if (bold) tr.style.fontWeight = '800';
+            cells.forEach((t, c) => {
+                const td = tr.insertCell();
+                td.textContent = t;
+                td.style.padding = '6px 2px';
+                td.style.whiteSpace = 'pre-line';
+                if (c) td.style.textAlign = 'right';
+            });
+        };
+        add(['Porul, rate', 'Alavu', '₹'], true);
+        rows.forEach(([name, rate, q, u, cost]) => add([name + (rate ? '\n' + rate : ''), u ? amount(q * kg, u) : '', '₹' + (cost * kg).toFixed(2)]));
+        add(['Mottham', '', '₹' + (total * kg).toFixed(2)], true);
     }
 
     function saveData() {
