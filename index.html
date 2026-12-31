@@ -45,6 +45,14 @@
         .btn-save { background: var(--maroon); color: #fff; }
         .btn-save:active { background: var(--maroon-dark); }
         .btn-reset { background: #e5e0d8; color: #333; }
+        .it { border-bottom: 1px solid #eee7da; padding: 8px 0; }
+        .it-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 4px; }
+        .it-top button { border: none; background: none; color: #999; font-size: 14px; }
+        .it-grid { display: grid; grid-template-columns: 1fr 66px 1fr; gap: 6px; }
+        .it input, .it select, .add input, .add select { width: 100%; min-width: 0; padding: 7px; border: 1px solid #d6d0c4; border-radius: 8px; font-size: 14px; background: #fff; }
+        .it small { color: var(--muted); }
+        .add { margin-top: 10px; } .add summary { color: var(--maroon); font-weight: 700; padding: 6px 0; }
+        .add > * { margin-bottom: 6px; } .add button { width: 100%; }
     </style>
 </head>
 <body>
@@ -53,16 +61,26 @@
         <h1>🍛 1 Kg Biriyani Profit Calculator</h1>
         <p>Traditional Biriyani House • In & Out Costing</p>
     </div>
+    <div id="cloud" style="padding:8px 14px;font-size:13px;text-align:center">
+        <div id="cMsg">☁️ Login pannala. Data indha phone-la mattum irukku.</div>
+        <div id="cForm"><input id="em" type="email" placeholder="Email"> <input id="pw" type="password" placeholder="Password"> <button onclick="login()">Login</button></div>
+        <button id="cOut" hidden onclick="logout()">Logout</button>
+    </div>
     <div class="tabs">
         <button class="tab-btn active" id="tab-chicken" onclick="switchTab('chicken')">🍗 Chicken</button>
         <button class="tab-btn" id="tab-mutton" onclick="switchTab('mutton')">🍖 Mutton</button>
     </div>
     <div class="content">
-        <div class="section-title">1. Purchase Cost (1 Kg Making)</div>
-        <div class="row"><label>Rice (1 Kg Basmati / Seeraga Samba)</label><div class="input-wrap"><span>₹</span><input type="number" id="rice" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
-        <div class="row"><label id="meat-label">Chicken (1 Kg)</label><div class="input-wrap"><span>₹</span><input type="number" id="meat" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
-        <div class="row"><label>Oil & Ghee</label><div class="input-wrap"><span>₹</span><input type="number" id="oil" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
-        <div class="row"><label>Masala, Onion, Tomato, Curd, Mint</label><div class="input-wrap"><span>₹</span><input type="number" id="masala" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
+        <div class="section-title">1. Porul master (1 Kg making)</div>
+        <div id="warn" style="color:var(--red);font-size:13px;margin-bottom:8px"></div>
+        <div id="items"></div>
+        <details class="add"><summary>+ Puthu porul add pannunga</summary>
+            <input id="nName" placeholder="Porul peyar">
+            <div class="it-grid"><input id="nQty" type="number" min="0" inputmode="decimal" placeholder="Alavu"><select id="nUnit"><option>g</option><option>ml</option><option>nos</option></select><input id="nRate" type="number" min="0" inputmode="decimal" placeholder="Rate ₹"></div>
+            <select id="nTab"><option value="both">Chicken + Mutton</option><option value="chicken">Chicken mattum</option><option value="mutton">Mutton mattum</option></select>
+            <button class="action btn-save" onclick="addItem()">Add</button>
+        </details>
+        <div class="section-title">Matra selavu</div>
         <div class="row"><label>Sides (Raita, Brinjal, Sweet)</label><div class="input-wrap"><span>₹</span><input type="number" id="sides" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
         <div class="row"><label>Gas / Firewood / Electricity</label><div class="input-wrap"><span>₹</span><input type="number" id="gas" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
         <div class="row"><label>Packaging (Boxes, Covers, Bags)</label><div class="input-wrap"><span>₹</span><input type="number" id="pack" inputmode="decimal" min="0" oninput="calc(); persist()"></div></div>
@@ -109,11 +127,14 @@
     </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script>
-    const fields = ['rice', 'meat', 'oil', 'masala', 'sides', 'gas', 'pack', 'other', 'egg', 'weight', 'grams', 'plates', 'price', 'comm', 'batchKg'];
+    const fields = ['sides', 'gas', 'pack', 'other', 'egg', 'weight', 'grams', 'plates', 'price', 'comm', 'batchKg'];
     const defaults = {
-        chicken: { rice: 120, meat: 280, oil: 90, masala: 100, sides: 60, gas: 50, pack: 60, other: 40, egg: 7, weight: 0, grams: 600, plates: 7, price: 230, comm: 0, batchKg: 10 },
-        mutton:  { rice: 120, meat: 900, oil: 110, masala: 120, sides: 70, gas: 60, pack: 60, other: 50, egg: 7, weight: 0, grams: 600, plates: 7, price: 350, comm: 0, batchKg: 10 }
+        chicken: { sides: 60, gas: 50, pack: 60, other: 40, egg: 7, weight: 0, grams: 600, plates: 7, price: 230, comm: 0, batchKg: 10 },
+        mutton:  { sides: 70, gas: 60, pack: 60, other: 50, egg: 7, weight: 0, grams: 600, plates: 7, price: 350, comm: 0, batchKg: 10 }
     };
     let currentTab = 'chicken';
     let store = JSON.parse(JSON.stringify(defaults));
@@ -125,9 +146,61 @@
 
     const el = id => document.getElementById(id);
 
+    const base = [['அரிசி',1000,'g',120],['Chicken',1000,'g',280,'chicken'],['Mutton',1000,'g',900,'mutton'],
+        ['தோல் உரித்த பூண்டு',150],['தோல் உரித்த இஞ்சி',100],['கடலை எண்ணெய்',250,'g',250],['நெய்',0],['பட்டை',5],['ஏலக்காய்',2],['கிராம்பு',1.5],['பிரியாணி இலை',0],
+        ['வெங்காயம்',300],['தக்காளி',250],['கொத்தமல்லி + புதினா',30],['தயிர்',100],['சக்தி மிளகாய் தூள்',10],['கல் உப்பு (மசாலா)',25],['பெரிய எலுமிச்சை',1,'nos'],['உப்பு (உலை)',50],
+        ['மஞ்சள் தூள்',5],['கரம் மசாலா',10],['பச்சை மிளகாய்',4,'nos']]
+        .map(([name, qty, unit = 'g', rate = 0, tab = 'both']) => ({ name, qty, unit, rate, tab }));
+    let M = JSON.parse(JSON.stringify(base));
+    try {
+        const m = JSON.parse(localStorage.getItem('tbh_master'));
+        if (Array.isArray(m)) M = m;
+        else {
+            const old = JSON.parse(localStorage.getItem('tbh_profit_calc')) || {};
+            if (old.chicken && old.chicken.rice) M[0].rate = old.chicken.rice;
+            if (old.chicken && old.chicken.meat) M[1].rate = old.chicken.meat;
+            if (old.mutton && old.mutton.meat) M[2].rate = old.mutton.meat;
+        }
+    } catch (e) { console.error(e); }
+
+    const shown = i => i.tab === 'both' || i.tab === currentTab;
+    const itemCost = i => i.unit === 'nos' ? i.qty * i.rate : i.qty * i.rate / 1000;
+    const num = v => Math.max(0, parseFloat(v) || 0);
+    function saveMaster() { try { localStorage.setItem('tbh_master', JSON.stringify(M)); changed(); } catch (e) { console.error(e); } }
+
+    function renderItems() {
+        el('items').innerHTML = '';
+        M.filter(shown).forEach(i => {
+            const row = document.createElement('div');
+            row.className = 'it';
+            row.innerHTML = '<div class="it-top"><b></b><span><span class="c"></span> <button aria-label="Delete">✕</button></span></div>' +
+                '<div class="it-grid"><input type="number" min="0" inputmode="decimal"><select><option>g</option><option>ml</option><option>nos</option></select><input type="number" min="0" inputmode="decimal"></div><small></small>';
+            const [q, rate] = row.querySelectorAll('input'), u = row.querySelector('select');
+            const paint = () => {
+                row.querySelector('.c').innerText = '₹' + itemCost(i).toFixed(2);
+                row.querySelector('small').innerText = 'Alavu | unit | rate (1 ' + ({ g: 'Kg', ml: 'litre', nos: 'piece' })[i.unit] + '-ku)';
+            };
+            row.querySelector('b').innerText = i.name;
+            q.value = i.qty; u.value = i.unit; rate.value = i.rate; paint();
+            row.oninput = () => { i.qty = num(q.value); i.unit = u.value; i.rate = num(rate.value); paint(); saveMaster(); calc(); };
+            row.querySelector('button').onclick = () => {
+                if (confirm(i.name + ' - delete pannalama?')) { M.splice(M.indexOf(i), 1); saveMaster(); loadTabToUI(); }
+            };
+            el('items').appendChild(row);
+        });
+    }
+
+    function addItem() {
+        const name = el('nName').value.trim();
+        if (!name) { alert('Porul peyar podunga'); return; }
+        M.push({ name, qty: num(el('nQty').value), unit: el('nUnit').value, rate: num(el('nRate').value), tab: el('nTab').value });
+        ['nName', 'nQty', 'nRate'].forEach(id => el(id).value = '');
+        saveMaster(); loadTabToUI();
+    }
+
     function loadTabToUI() {
         fields.forEach(id => el(id).value = store[currentTab][id]);
-        el('meat-label').innerText = currentTab === 'chicken' ? 'Chicken (1 Kg)' : 'Mutton (1 Kg)';
+        renderItems();
         calc();
     }
 
@@ -159,7 +232,7 @@
         }
         el('plates').readOnly = auto;
         el('outWeight').innerText = info;
-        const totalCost = d.rice + d.meat + d.oil + d.masala + d.sides + d.gas + d.pack + d.other + d.egg * d.plates;
+        const totalCost = M.filter(shown).reduce((a, i) => a + itemCost(i), 0) + d.sides + d.gas + d.pack + d.other + d.egg * d.plates;
         const plates = d.plates;
         const grossSales = d.plates * d.price;
         const commAmt = grossSales * (Math.min(d.comm, 100) / 100);
@@ -168,6 +241,8 @@
         const margin = netSales > 0 ? (netProfit / netSales) * 100 : 0;
         const batchProfit = netProfit * (d.batchKg || 0);
 
+        const missing = M.filter(i => shown(i) && i.qty > 0 && !i.rate).length;
+        el('warn').innerText = missing ? missing + ' porul-ku rate podala. Adhu varaikkum profit adhigama kaatum.' : '';
         el('outCost').innerText = money(totalCost);
         el('outPlateCost').innerText = plates > 0 ? '₹' + (totalCost / plates).toFixed(2) : '-';
         el('outSales').innerText = money(grossSales);
@@ -190,7 +265,7 @@
     }
 
     function persist() {
-        try { localStorage.setItem('tbh_profit_calc', JSON.stringify(store)); } catch (e) { console.error(e); }
+        try { localStorage.setItem('tbh_profit_calc', JSON.stringify(store)); changed(); } catch (e) { console.error(e); }
     }
 
     function shareData() {
@@ -203,8 +278,10 @@
 
     function saveData() {
         saveUIToStore();
+        saveMaster();
         try {
             localStorage.setItem('tbh_profit_calc', JSON.stringify(store));
+            changed();
             alert('✅ Chicken & Mutton data saved successfully!');
         } catch (e) {
             console.error(e);
@@ -213,14 +290,77 @@
     }
 
     function resetData() {
-        if (confirm('Default values-ku reset pannalama?')) {
+        if (confirm('Ellaa rate, puthusa add panna porul ellam azhiyum. Reset pannalama?')) {
             try { localStorage.removeItem('tbh_profit_calc'); } catch (e) { console.error(e); }
             store = JSON.parse(JSON.stringify(defaults));
+            M = JSON.parse(JSON.stringify(base));
+            try { localStorage.removeItem('tbh_master'); } catch (e) { console.error(e); }
             loadTabToUI();
+            changed();
         }
     }
 
+    let auth, ref, ready = false, timer;
+    const say = t => el('cMsg').innerText = t;
+    const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const write = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { console.error(e); } };
+
+    function upload() {
+        timer = null;
+        const at = +read('tbh_at') || Date.now();
+        say('☁️ Save aaguthu...');
+        ref.set({ store, master: M, at }).then(() => say('☁️ Cloud-la save aayiduchu'))
+            .catch(e => { console.error(e); say('☁️ Cloud-la save aagala. Data indha phone-la irukku.'); });
+    }
+
+    function changed() {
+        write('tbh_at', Date.now());
+        if (!ready) return;
+        clearTimeout(timer);
+        timer = setTimeout(upload, 800);
+    }
+
+    function fromCloud(snap) {
+        const v = snap.val(), first = !ready;
+        ready = true;
+        if (!v || (first && read('tbh_cloud') && +read('tbh_at') > v.at)) return upload();
+        write('tbh_cloud', '1');
+        say('☁️ Cloud-oda sync aayiduchu');
+        if (timer) return;
+        const next = { chicken: { ...defaults.chicken, ...v.store.chicken }, mutton: { ...defaults.mutton, ...v.store.mutton } };
+        const master = Object.values(v.master || {});
+        if (JSON.stringify([next, master]) === JSON.stringify([store, M])) return;
+        if (first) write('tbh_before_cloud', JSON.stringify({ store, master: M }));
+        store = next; M = master;
+        write('tbh_profit_calc', JSON.stringify(store));
+        write('tbh_master', JSON.stringify(M));
+        write('tbh_at', v.at);
+        loadTabToUI();
+    }
+
+    function login() {
+        if (!auth) return say('Internet check panni page-ah marupadi open pannunga');
+        auth.signInWithEmailAndPassword(el('em').value.trim(), el('pw').value)
+            .catch(e => { console.error(e); say('Login aagala. Email, password check pannunga.'); });
+    }
+
+    function logout() { auth.signOut(); }
+
     loadTabToUI();
+
+    if (window.firebase && firebase.database) {
+        const app = firebase.initializeApp({ apiKey: 'AIzaSyDCE_0Jboj8JO_Ohyou1s_gq1aW8uz5NaQ', authDomain: 'kovil-contribution.firebaseapp.com', databaseURL: 'https://kovil-contribution-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'kovil-contribution', appId: '1:28634645704:web:7c937c3a2282be169851fd' }, 'tbhCalc');
+        auth = app.auth();
+        auth.onAuthStateChanged(u => {
+            if (ref) ref.off();
+            ready = false; clearTimeout(timer); timer = null;
+            el('cForm').hidden = !!u; el('cOut').hidden = !u;
+            if (!u) return say('☁️ Login pannala. Data indha phone-la mattum irukku.');
+            say('☁️ Cloud-la irundhu edukkuthu...');
+            ref = app.database().ref('tbhCalc/' + u.uid);
+            ref.on('value', fromCloud, e => { console.error(e); ready = false; say('☁️ Cloud anumathi illa. Firebase rules check pannanum.'); });
+        });
+    }
 </script>
 </body>
 </html>
