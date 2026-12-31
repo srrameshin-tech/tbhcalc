@@ -114,10 +114,11 @@
         </div>
 
         <div class="weekend-box">
-            <label>Total Batch Profit (<input type="number" id="batchKg" value="10" inputmode="decimal" min="0" oninput="calc(); persist()"> Kg):</label>
-            <span class="weekend-val" id="outBatch">₹0</span>
+            <label>Batch evalavu (<input type="number" id="batchKg" value="10" inputmode="decimal" min="0" oninput="calc(); persist()"> Kg arisi):</label>
         </div>
-        <div class="sum-row" style="margin-top:10px"><span>Batch-ku thevaiyana panam:</span><span id="outInvest">₹0</span></div>
+        <div class="sum-row" style="margin-top:10px"><span>Porul vaanga selavu:</span><span id="outInvest">₹0</span></div>
+        <div class="sum-row"><span id="lblSales">Vithaa varra panam:</span><span id="outBatchSales">₹0</span></div>
+        <div class="sum-row total"><span>Laabam:</span><span class="weekend-val" id="outBatch">₹0</span></div>
 
         <div class="btn-group">
             <button class="action btn-save" onclick="saveData()">Save Data</button>
@@ -256,6 +257,8 @@
         const sold = d.plates * (1 - Math.min(d.comm, 100) / 100);
         el('outMin').innerText = sold > 0 ? money(Math.ceil(totalCost / sold)) : '-';
         el('outInvest').innerText = money(totalCost * d.batchKg);
+        el('outBatchSales').innerText = money(netSales * d.batchKg);
+        el('lblSales').innerText = (d.plates * d.batchKg) + ' plate vithaa varra panam:';
         const ok = netSales > 0 && netProfit >= 0;
         const costPct = ok ? (totalCost / netSales) * 100 : 100;
         el('barCost').style.width = costPct + '%';
