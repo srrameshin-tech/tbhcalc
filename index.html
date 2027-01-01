@@ -86,6 +86,9 @@
         .it-top b { flex: 1 1 calc(100% - 110px); min-width: 0; }
         .it-top .c { white-space: nowrap; font-size: 16px; }
         .it-top .ed, .it-top .del { order: 2; flex: 1 1 calc(50% - 4px); margin: 0; height: 36px; padding: 0 6px; }
+        #p4 label { display: block; font-weight: 700; margin: 8px 0 4px; }
+        #p4 input, #p4 select { height: 44px; font-size: 16px; }
+        .nav button { font-size: 12px; padding: 8px 2px; }
     </style>
 </head>
 <body>
@@ -144,6 +147,16 @@
             <input type="file" id="restoreFile" accept=".json,application/json" hidden onchange="restore(this)">
             <div id="hist"></div></div>
 
+        <div id="p4" class="page add" hidden>
+            <div class="section-title">1 Kg rate calculator</div>
+            <label>Porul peyar</label><input id="rName" list="rList" placeholder="Porul select illa type pannunga" oninput="rateCalc()"><datalist id="rList"></datalist>
+            <label>Vaangina vilai ₹</label><input id="rPrice" type="number" min="0" inputmode="decimal" placeholder="43" oninput="rateCalc()">
+            <label>Vaangina alavu</label><input id="rQty" type="number" min="0" inputmode="decimal" placeholder="400" oninput="rateCalc()">
+            <select id="rUnit" onchange="rateCalc()"><option value="g">grams</option><option value="ml">ml</option><option value="nos">ennikkai (nos)</option></select>
+            <div class="summary kgcard"><div class="sum-row total"><span id="rLabel">1 Kg rate</span><span id="rOut">-</span></div></div>
+            <button class="wa" onclick="saveRate()">Indha rate-ah porul list-la podu</button>
+        </div>
+
         <div class="btn-group">
             <button class="action btn-save" onclick="saveData()">Save Data</button>
             <button class="action btn-reset" onclick="resetData()">Reset</button>
@@ -156,6 +169,7 @@
     <button id="n2" onclick="showPage(2)">📋<br>List</button>
     <button id="n1" onclick="showPage(1)">💰<br>Laabam</button>
     <button id="n3" onclick="showPage(3)">📅<br>History</button>
+    <button id="n4" onclick="showPage(4)">🧮<br>Rate</button>
 </nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -309,8 +323,37 @@
 
     const money = n => (n < 0 ? '-₹' : '₹') + Math.abs(n).toFixed(0);
 
+    function perRate() {
+        const price = num(el('rPrice').value), qty = num(el('rQty').value);
+        if (!price || !qty) return 0;
+        return +(price / qty * (el('rUnit').value === 'nos' ? 1 : 1000)).toFixed(2);
+    }
+
+    function rateCalc() {
+        const v = perRate();
+        el('rLabel').innerText = ({ g: '1 Kg rate', ml: '1 litre rate', nos: '1 piece rate' })[el('rUnit').value];
+        el('rOut').innerText = v ? '₹' + v.toFixed(2) : '-';
+    }
+
+    function saveRate() {
+        const name = el('rName').value.trim(), v = perRate(), unit = el('rUnit').value;
+        if (!name || !v) { alert('Porul peyar, vilai, alavu moonum podunga'); return; }
+        const item = M.find(i => !i.extra && i.name === name);
+        if (item) {
+            if (!confirm(name + ' rate ₹' + v + '-nu maathalama?')) return;
+            item.rate = v; item.unit = unit;
+        } else {
+            if (!confirm(name + ' pudhu porul. List-la serkkalama?')) return;
+            M.push({ name, qty: 0, unit, rate: v, tab: 'both' });
+        }
+        porulChanged(); loadTabToUI();
+        alert(item ? 'Rate maathiyaachu' : 'Serthaachu. Selavu page-la alavu podunga');
+    }
+
     function showPage(n) {
-        [0, 1, 2, 3].forEach(i => { el('p' + i).hidden = i !== n; el('n' + i).classList.toggle('on', i === n); });
+        el('rList').innerHTML = '';
+        M.filter(i => !i.extra).forEach(i => el('rList').appendChild(new Option(i.name)));
+        [0, 1, 2, 3, 4].forEach(i => { el('p' + i).hidden = i !== n; el('n' + i).classList.toggle('on', i === n); });
         window.scrollTo(0, 0);
     }
 
