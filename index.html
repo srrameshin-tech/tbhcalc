@@ -86,8 +86,9 @@
         .it-top b { flex: 1 1 calc(100% - 110px); min-width: 0; }
         .it-top .c { white-space: nowrap; font-size: 16px; }
         .it-top .ed, .it-top .del { order: 2; flex: 1 1 calc(50% - 4px); margin: 0; height: 36px; padding: 0 6px; }
-        #p4 label { display: block; font-weight: 700; margin: 8px 0 4px; }
-        #p4 input, #p4 select { height: 44px; font-size: 16px; }
+        #p4 label, #p5 label { display: block; font-weight: 700; margin: 8px 0 4px; }
+        #p5 input { width: 100%; padding: 7px; border: 1px solid #8d6e63; border-radius: 8px; margin-bottom: 6px; }
+        #p4 input, #p4 select, #p5 input { height: 44px; font-size: 16px; }
         .nav button { font-size: 12px; padding: 8px 2px; }
     </style>
 </head>
@@ -157,6 +158,17 @@
             <button class="wa" onclick="saveRate()">Indha rate-ah porul list-la podu</button>
         </div>
 
+        <div id="p5" class="page add" hidden>
+            <div class="section-title" id="aTitle">Masala alavu</div>
+            <label for="aKg">Evalavu Kg? (3/4, 1 1/2, 0.75 nu podalam)</label>
+            <input id="aKg" value="1" autocomplete="off" oninput="renderAlavu()">
+            <div id="aQuick" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px"></div>
+            <table id="aList" style="width:100%;font-size:15px;font-weight:600;border-collapse:collapse"></table>
+            <small>Selavu page-la irukka 1 Kg alavu padi. Anga maathinaa inga-yum maarum. Elumichai pazhatha suvaikku etha maari eduthukkonga.</small>
+            <button class="wa" onclick="shareAlavu()">Indha alavu-va WhatsApp-la anuppu</button>
+            <button class="action btn-save" onclick="excelDownload()">⬇️ Excel download</button>
+        </div>
+
         <div class="btn-group">
             <button class="action btn-save" onclick="saveData()">Save Data</button>
             <button class="action btn-reset" onclick="resetData()">Reset</button>
@@ -170,6 +182,7 @@
     <button id="n1" onclick="showPage(1)">💰<br>Laabam</button>
     <button id="n3" onclick="showPage(3)">📅<br>History</button>
     <button id="n4" onclick="showPage(4)">🧮<br>Rate</button>
+    <button id="n5" onclick="showPage(5)">⚖️<br>Alavu</button>
 </nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -321,6 +334,120 @@
         loadTabToUI();
     }
 
+    function parseKg(text) {
+        const t = text.trim().replace(/¼/g, ' 1/4').replace(/½/g, ' 1/2').replace(/¾/g, ' 3/4').replace(/\s*kg$/i, '').trim();
+        let m = t.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+        if (m) return +m[3] ? (+m[1] || 0) + m[2] / m[3] : 0;
+        return /^(\d+(\.\d*)?|\.\d+)$/.test(t) ? +t : 0;
+    }
+
+    const isMeat = i => i.tab !== 'both' && ['சிக்கன்', 'மட்டன்', 'Chicken', 'Mutton'].includes(i.name);
+    const round3 = n => +n.toFixed(3);
+    const unitName = { g: 'கிராம்', ml: 'ml', nos: 'எண்ணிக்கை' };
+    const porul = () => M.filter(i => !i.extra && i.qty > 0);
+
+    function alavuRows(kg) {
+        return porul().filter(shown).map(i => {
+            let n = round3(i.qty * kg), u = unitName[i.unit];
+            const pieces = isMeat(i) && i.unit === 'g' ? ' (' + Math.floor(n / 60) + ' துண்டு)' : '';
+            if (i.unit !== 'nos' && n >= 1000) { n = round3(n / 1000); u = i.unit === 'g' ? 'Kg' : 'litre'; }
+            return [i.name, n + ' ' + u + pieces];
+        });
+    }
+
+    async function excelDownload() {
+        try {
+            if (!window.ExcelJS) await new Promise((ok, no) => {
+                const t = document.createElement('script');
+                t.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+                t.onload = ok; t.onerror = () => { t.remove(); no(new Error('exceljs load')); };
+                document.head.appendChild(t);
+            });
+            // chicken and mutton share one row when their quantity is the same
+            const rows = [];
+            porul().forEach(i => {
+                const label = i.tab === 'both' || isMeat(i) ? i.name : i.name + ' (' + (i.tab === 'chicken' ? 'Chicken' : 'Mutton') + ')';
+                const twin = isMeat(i) && rows.find(r => r.meat && r.qty === i.qty && r.unit === i.unit);
+                if (twin) twin.name += ' / ' + label;
+                else rows.push({ name: label, qty: i.qty, unit: i.unit, meat: isMeat(i) });
+            });
+            const wb = new ExcelJS.Workbook(), sizes = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5], chart = 'BIRIYANI அளவு chart';
+            const head = (ws, title, cols) => {
+                ws.addRow([title]); ws.mergeCells(1, 1, 1, cols);
+                ws.getCell('A1').font = { bold: true, size: 14, color: { argb: 'FFB71C1C' } };
+                ws.addRow([]); ws.addRow([]);
+            };
+            const style = ws => ws.eachRow((row, n) => {
+                if (n < 4) return;
+                row.eachCell(c => {
+                    c.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+                    if (n === 4) { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFB71C1C' } }; }
+                });
+            });
+            const main = wb.addWorksheet(chart);
+            head(main, 'TRADITIONAL BIRIYANI HOUSE – அளவு கணக்கீடு', 13);
+            main.addRow(['பொருள்', 'அடிப்படை அளவு (1 KG)', 'அலகு'].concat(sizes.map(k => k + ' KG')));
+            rows.forEach((r, x) => {
+                const n = x + 5;
+                main.addRow([r.name, r.qty, unitName[r.unit]].concat(sizes.map(k => ({ formula: 'ROUND($B' + n + '*' + k + ',3)', result: round3(r.qty * k) }))));
+            });
+            main.columns.forEach((c, x) => c.width = x === 0 ? 36 : x === 1 ? 22 : 11);
+            style(main);
+            sizes.forEach((k, col) => {
+                const ws = wb.addWorksheet(k + ' KG'), letter = String.fromCharCode(68 + col);
+                head(ws, 'TRADITIONAL BIRIYANI HOUSE – ' + k + ' KG', 3);
+                ws.addRow(['வ.எண்', 'பொருள்', 'தேவையான அளவு']);
+                rows.forEach((r, x) => {
+                    const n = x + 5, from = "'" + chart + "'!";
+                    ws.addRow([x + 1, { formula: from + 'A' + n, result: r.name },
+                        { formula: from + letter + n + '&" "&' + from + 'C' + n, result: round3(r.qty * k) + ' ' + unitName[r.unit] }]);
+                });
+                ws.columns = [{ width: 8 }, { width: 36 }, { width: 22 }];
+                style(ws);
+            });
+            const a = document.createElement('a'), d = new Date();
+            a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+            a.download = 'TBH-alavu-' + d.getDate() + '-' + (d.getMonth() + 1) + '-' + d.getFullYear() + '.xlsx';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        } catch (e) {
+            console.error(e);
+            alert('Ippo Excel edukka mudiyala. Internet check panni marupadi try pannunga.');
+        }
+    }
+
+    function renderAlavu() {
+        const kg = parseKg(el('aKg').value);
+        el('aTitle').innerText = kg ? el('aKg').value.trim().replace(/\s*kg$/i, '') + ' Kg biriyani masala alavu' : 'Masala alavu';
+        el('aList').innerHTML = '';
+        if (!kg) { el('aList').insertRow().insertCell().textContent = 'Kg alavu podunga'; return; }
+        alavuRows(kg).forEach((row, r) => {
+            const tr = el('aList').insertRow();
+            tr.style.borderBottom = '1px solid #eee7da';
+            row.forEach((t, c) => {
+                const td = tr.insertCell();
+                td.textContent = (c ? '' : (r + 1) + '. ') + t;
+                td.style.padding = '8px 2px';
+                if (c) { td.style.textAlign = 'right'; td.style.whiteSpace = 'nowrap'; td.style.fontWeight = '800'; }
+            });
+        });
+    }
+
+    function shareAlavu() {
+        const kg = parseKg(el('aKg').value);
+        if (!kg) return;
+        const msg = '🍛 *TRADITIONAL BIRIYANI HOUSE*\n' + el('aTitle').innerText + '\n\n' + alavuRows(kg).map(([n, q], i) => (i + 1) + '. ' + n + ' : *' + q + '*').join('\n');
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    ['1/4', '1/2', '3/4', '1', '1 1/2', '2', '3', '4', '5'].forEach(v => {
+        const b = document.createElement('button');
+        b.textContent = v + ' Kg';
+        b.style.cssText = 'flex:1 0 30%;width:auto;padding:8px 4px;border:1px solid #c62828;border-radius:8px;background:#fff;color:#111;font-weight:700';
+        b.onclick = () => { el('aKg').value = v; renderAlavu(); };
+        el('aQuick').appendChild(b);
+    });
+
     const money = n => (n < 0 ? '-₹' : '₹') + Math.abs(n).toFixed(0);
 
     function perRate() {
@@ -353,7 +480,8 @@
     function showPage(n) {
         el('rList').innerHTML = '';
         M.filter(i => !i.extra).forEach(i => el('rList').appendChild(new Option(i.name)));
-        [0, 1, 2, 3, 4].forEach(i => { el('p' + i).hidden = i !== n; el('n' + i).classList.toggle('on', i === n); });
+        [0, 1, 2, 3, 4, 5].forEach(i => { el('p' + i).hidden = i !== n; el('n' + i).classList.toggle('on', i === n); });
+        document.querySelector('.btn-group').style.display = n === 5 ? 'none' : '';
         window.scrollTo(0, 0);
     }
 
@@ -404,6 +532,7 @@
         const missing = M.filter(i => shown(i) && !i.extra && i.qty > 0 && !i.rate).length;
         el('warn').innerText = el('warn2').innerText = missing ? missing + ' porul-ku rate podala. Profit adhigama kaatum.' : '';
         renderList(d, total);
+        renderAlavu();
     }
 
     function persist() {
